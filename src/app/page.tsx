@@ -11,16 +11,16 @@ export default function Home() {
         <LiquidEther
           colors={['#5227FF', '#9d50bb', '#FF9FFC']}
           mouseForce={20}
-          cursorSize={100}
-          isViscous
+          cursorSize={80}
+          isViscous={false}
           viscous={30}
-          iterationsViscous={32}
-          iterationsPoisson={32}
-          resolution={0.5}
+          iterationsViscous={16}
+          iterationsPoisson={16}
+          resolution={0.3}
           isBounce={false}
           autoDemo
-          autoSpeed={0.5}
-          autoIntensity={2.2}
+          autoSpeed={0.35}
+          autoIntensity={1.5}
           takeoverDuration={0.25}
           autoResumeDelay={3000}
           autoRampDuration={0.6}
