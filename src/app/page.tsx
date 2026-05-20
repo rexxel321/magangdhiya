@@ -1,11 +1,63 @@
 "use client";
 
 import Image from "next/image";
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import LiquidEther from "@/components/LiquidEther";
+import { landingService, type LandingSection } from "@/services/cmsService";
+import { postService, type Post } from "@/services/postService";
+import { programService, type Program } from "@/services/cmsService";
 
 export default function Home() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [sections, setSections] = useState<Record<string, LandingSection>>({});
+  const [posts, setPosts] = useState<Post[]>([]);
+  const [programs, setPrograms] = useState<Program[]>([]);
+
+  useEffect(() => {
+    // Fetch data CMS saat halaman dimuat
+    Promise.all([
+      landingService.listAll(),
+      postService.listAll(),
+      programService.listAll()
+    ]).then(([secData, postData, progData]) => {
+      if (secData) {
+        const secMap: Record<string, LandingSection> = {};
+        secData.forEach(s => secMap[s.section_key] = s);
+        setSections(secMap);
+      }
+
+      // Ambil hanya post yang published
+      if (postData) {
+        setPosts(postData.filter(p => p.status === 'published').slice(0, 3)); // Ambil 3 terbaru
+      }
+
+      // Ambil program yang aktif
+      if (progData) {
+        setPrograms(progData.filter(p => p.is_active));
+      }
+    }).catch(console.error);
+  }, []);
+
+  // Helper untuk mengambil data atau fallback ke teks default
+  const getSec = (key: string, defaultTitle: React.ReactNode, defaultSub: string) => {
+    const s = sections[key];
+    if (s && !s.is_visible) return null; // Jika di-hide dari CMS
+    return {
+      title: s?.title || defaultTitle,
+      sub: s?.subtitle || defaultSub,
+      cta: s?.cta_text || "Get In Touch",
+      ctaUrl: s?.cta_url || "#"
+    };
+  };
+
+  const hero = getSec('hero', (
+    <>
+      Empowering the World <br />
+      <span className="text-gradient">with Ethical AI Education</span>
+    </>
+  ), "Demystifying Artificial Intelligence to bridge the digital divide and ensure inclusive, high-quality literacy for all—regardless of background.");
+
+  const features = getSec('features', "Features", "");
 
   return (
     <main className="min-h-screen bg-curoky circuit-pattern relative overflow-hidden font-sans selection:bg-accent-purple/30">
@@ -115,53 +167,57 @@ export default function Home() {
       </nav>
 
       {/* Hero Section */}
-      <section className="relative pt-32 md:pt-44 pb-16 md:pb-20 px-6 max-w-7xl mx-auto flex flex-col items-center text-center">
-        <div className="glass px-4 py-1.5 rounded-full text-[10px] md:text-xs font-bold tracking-[0.2em] uppercase text-text-secondary mb-8 border border-white/5 flex items-center gap-2 animate-in fade-in slide-in-from-bottom-4 duration-700">
-          <span className="w-1.5 h-1.5 bg-accent-purple rounded-full animate-pulse"></span>
-          Digital Literacy Powered by AI
-        </div>
+      {hero && (
+        <section className="relative pt-32 md:pt-44 pb-16 md:pb-20 px-6 max-w-7xl mx-auto flex flex-col items-center text-center">
+          <div className="glass px-4 py-1.5 rounded-full text-[10px] md:text-xs font-bold tracking-[0.2em] uppercase text-text-secondary mb-8 border border-white/5 flex items-center gap-2 animate-in fade-in slide-in-from-bottom-4 duration-700">
+            <span className="w-1.5 h-1.5 bg-accent-purple rounded-full animate-pulse"></span>
+            Digital Literacy Powered by AI
+          </div>
 
-        <h1 className="text-4xl sm:text-5xl md:text-8xl font-bold tracking-tight leading-[1.1] mb-8 animate-in fade-in slide-in-from-bottom-8 duration-700 delay-100">
-          Empowering the World <br />
-          <span className="text-gradient">with Ethical AI Education</span>
-        </h1>
+          <h1 className="text-4xl sm:text-5xl md:text-8xl font-bold tracking-tight leading-[1.1] mb-8 animate-in fade-in slide-in-from-bottom-8 duration-700 delay-100">
+            {/* Render HTML aman jika diset dari CMS */}
+            {typeof hero.title === 'string' ? <div dangerouslySetInnerHTML={{ __html: hero.title }} /> : hero.title}
+          </h1>
 
-        <p className="max-w-2xl text-base md:text-xl text-text-secondary leading-relaxed mb-12 animate-in fade-in slide-in-from-bottom-12 duration-700 delay-200">
-          Demystifying Artificial Intelligence to bridge the digital divide and ensure inclusive, high-quality literacy for all—regardless of background.
-        </p>
+          <p className="max-w-2xl text-base md:text-xl text-text-secondary leading-relaxed mb-12 animate-in fade-in slide-in-from-bottom-12 duration-700 delay-200 whitespace-pre-wrap">
+            {hero.sub}
+          </p>
 
-        <div className="flex flex-col sm:flex-row items-center gap-4 animate-in fade-in slide-in-from-bottom-16 duration-700 delay-300 w-full sm:w-auto">
-          <button className="btn-primary w-full sm:w-auto min-w-[180px]">Get In Touch</button>
-          <button className="btn-secondary w-full sm:w-auto min-w-[180px]">Learn More</button>
-        </div>
-      </section>
+          <div className="flex flex-col sm:flex-row items-center gap-4 animate-in fade-in slide-in-from-bottom-16 duration-700 delay-300 w-full sm:w-auto">
+            <a href={hero.ctaUrl} className="btn-primary w-full sm:w-auto min-w-[180px] text-center inline-block">{hero.cta}</a>
+            <a href="#curriculum" className="btn-secondary w-full sm:w-auto min-w-[180px] text-center inline-block">Learn More</a>
+          </div>
+        </section>
+      )}
 
       {/* Vision & Mission Cards (Replicating the arc UI) */}
-      <section id="features" className="relative px-6 max-w-7xl mx-auto py-12 md:py-20">
-        {/* Arc Visual Element */}
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-4xl h-[400px] border-t-2 border-accent-purple/20 rounded-[100%] pointer-events-none hidden md:block"></div>
+      {features && (
+        <section id="features" className="relative px-6 max-w-7xl mx-auto py-12 md:py-20">
+          {/* Arc Visual Element */}
+          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-4xl h-[400px] border-t-2 border-accent-purple/20 rounded-[100%] pointer-events-none hidden md:block"></div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 relative z-10">
-          <InfoCard
-            badge="Our Vision"
-            title="AI-Literate World"
-            description="Individuals and communities harness AI responsibly, ethically, and equitably—driven by quality education."
-            icon="🌍"
-          />
-          <InfoCard
-            badge="Our Mission"
-            title="Bridging the Divide"
-            description="Making AI education accessible and inclusive to empower citizens and ensure transparency."
-            icon="🌉"
-          />
-          <InfoCard
-            badge="SDG 4 Focused"
-            title="Quality Literacy"
-            description="Ensuring inclusive education for all through engaging and demystified learning experiences."
-            icon="📚"
-          />
-        </div>
-      </section>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 relative z-10">
+            <InfoCard
+              badge="Our Vision"
+              title="AI-Literate World"
+              description="Individuals and communities harness AI responsibly, ethically, and equitably—driven by quality education."
+              icon="🌍"
+            />
+            <InfoCard
+              badge="Our Mission"
+              title="Bridging the Divide"
+              description="Making AI education accessible and inclusive to empower citizens and ensure transparency."
+              icon="🌉"
+            />
+            <InfoCard
+              badge="SDG 4 Focused"
+              title="Quality Literacy"
+              description="Ensuring inclusive education for all through engaging and demystified learning experiences."
+              icon="📚"
+            />
+          </div>
+        </section>
+      )}
 
       {/* ── VISION SECTION ── */}
       <section id="vision" className="relative z-10 px-6 py-16 md:py-32 max-w-7xl mx-auto">
@@ -322,6 +378,96 @@ export default function Home() {
           </div>
         </div>
       </section>
+
+      {/* ── PROGRAMS SECTION ── */}
+      {programs.length > 0 && (
+        <section id="programs" className="relative z-10 px-6 pb-16 md:pb-32 max-w-7xl mx-auto">
+          <div className="text-center mb-16">
+            <div className="inline-flex items-center gap-2 text-[10px] font-bold tracking-[0.25em] uppercase text-accent-purple mb-6 opacity-80">
+              <span className="w-1.5 h-1.5 bg-accent-purple rounded-full" />
+              Our Programs
+            </div>
+            <h2 className="text-4xl md:text-5xl font-bold tracking-tight mb-4">
+              Explore Our <span style={{ background: 'linear-gradient(135deg, #9d50bb, #FF9FFC)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>Bootcamps</span>
+            </h2>
+            <p className="text-text-secondary text-lg max-w-2xl mx-auto">
+              Ikuti program pelatihan kami untuk meningkatkan literasi AI. Tersedia untuk berbagai level.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {programs.map(prog => (
+              <div key={prog.id} className="glass p-8 rounded-3xl group hover:border-accent-purple/40 transition-all duration-300 flex flex-col h-full">
+                <div className="flex justify-between items-start mb-6">
+                  <div className="w-12 h-12 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center text-2xl group-hover:scale-110 transition-transform">
+                    {prog.status === 'upcoming' ? '🗓️' : prog.status === 'ongoing' ? '🚀' : '✅'}
+                  </div>
+                  <span className={`text-[10px] font-bold tracking-widest uppercase px-3 py-1 rounded-full border ${prog.status === 'upcoming' ? 'border-sky-500/30 text-sky-400 bg-sky-500/10' :
+                      prog.status === 'ongoing' ? 'border-emerald-500/30 text-emerald-400 bg-emerald-500/10' :
+                        'border-white/10 text-gray-400 bg-white/5'
+                    }`}>
+                    {prog.status}
+                  </span>
+                </div>
+                <h3 className="text-xl font-bold text-white mb-3 leading-snug">{prog.title}</h3>
+                <p className="text-text-secondary text-sm leading-relaxed mb-6 flex-grow">{prog.description}</p>
+                <div className="pt-6 border-t border-white/5 text-xs text-text-secondary flex items-center gap-4">
+                  {prog.start_date && (
+                    <div className="flex items-center gap-2">
+                      <span className="text-accent-purple">Mulai:</span>
+                      {new Date(prog.start_date).toLocaleDateString('id-ID')}
+                    </div>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* ── LATEST ARTICLES (BLOG) ── */}
+      {posts.length > 0 && (
+        <section id="blog" className="relative z-10 px-6 pb-16 md:pb-32 max-w-7xl mx-auto">
+          <div className="flex flex-col md:flex-row md:items-end justify-between mb-12 gap-6">
+            <div>
+              <div className="inline-flex items-center gap-2 text-[10px] font-bold tracking-[0.25em] uppercase text-accent-purple mb-6 opacity-80">
+                <span className="w-1.5 h-1.5 bg-accent-purple rounded-full" />
+                Latest Insights
+              </div>
+              <h2 className="text-4xl md:text-5xl font-bold tracking-tight">
+                Artikel <span style={{ background: 'linear-gradient(135deg, #9d50bb, #FF9FFC)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>Terbaru</span>
+              </h2>
+            </div>
+            <button className="btn-secondary whitespace-nowrap">Lihat Semua Artikel →</button>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {posts.map(post => (
+              <a key={post.id} href={`/blog/${post.slug}`} className="block group">
+                <div className="glass rounded-3xl overflow-hidden h-full border border-white/5 group-hover:border-accent-purple/40 transition-colors duration-300">
+                  <div className="h-48 bg-white/5 border-b border-white/5 relative overflow-hidden flex items-center justify-center">
+                    {/* Placeholder image background */}
+                    <div className="absolute inset-0 bg-gradient-to-br from-accent-purple/20 to-accent-magenta/10 group-hover:scale-105 transition-transform duration-700" />
+                    <svg className="w-12 h-12 text-white/20 relative z-10" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10a2 2 0 012 2v1m2 13a2 2 0 01-2-2V7m2 13a2 2 0 002-2V9.5a2 2 0 00-2-2h-2" />
+                    </svg>
+                  </div>
+                  <div className="p-8">
+                    <div className="flex items-center justify-between mb-4">
+                      {post.category && (
+                        <span className="text-[10px] font-bold tracking-widest text-accent-purple uppercase">{post.category.name}</span>
+                      )}
+                      <span className="text-xs text-text-secondary">{new Date(post.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
+                    </div>
+                    <h3 className="text-lg font-bold text-white mb-3 leading-snug group-hover:text-accent-purple transition-colors">{post.title}</h3>
+                    <p className="text-sm text-text-secondary line-clamp-2">{post.content.replace(/<[^>]*>?/gm, '')}</p>
+                  </div>
+                </div>
+              </a>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* ── CTA SECTION ── */}
       <section id="ethical-ai" className="relative z-10 px-6 pb-16 md:pb-32 max-w-7xl mx-auto text-center">

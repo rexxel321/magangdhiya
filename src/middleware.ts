@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 
 // Route yang butuh login
-const PROTECTED = ['/dashboard'];
+const PROTECTED = ['/dashboard', '/cms'];
 // Route yang tidak boleh diakses kalau sudah login
 const AUTH_ONLY  = ['/login', '/signup'];
 
@@ -12,7 +12,7 @@ export function middleware(request: NextRequest) {
   const isProtected = PROTECTED.some((p) => pathname.startsWith(p));
   const isAuthOnly  = AUTH_ONLY.some((p) => pathname.startsWith(p));
 
-  // Belum login tapi mau akses dashboard → redirect ke login
+  // Belum login tapi mau akses dashboard/cms → redirect ke login
   if (isProtected && !token) {
     return NextResponse.redirect(new URL('/login', request.url));
   }
@@ -26,5 +26,5 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/dashboard/:path*', '/login', '/signup'],
+  matcher: ['/dashboard/:path*', '/cms/:path*', '/login', '/signup'],
 };
