@@ -66,6 +66,10 @@ func main() {
 		protected.POST("/posts", controllers.CreatePost)
 		r.PUT("/api/posts/:id", controllers.UpdatePost)
 		r.DELETE("/api/posts/:id", controllers.DeletePost)
+		r.GET("/api/categories", controllers.GetCategories)
+		r.POST("/api/categories", controllers.CreateCategory)
+		r.PUT("/api/categories/:id", controllers.UpdateCategory)
+		r.DELETE("/api/categories/:id", controllers.DeleteCategory)
 	}
 
 	r.Run(":8080")
