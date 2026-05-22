@@ -9,32 +9,36 @@ import (
 // ==========================================
 
 type Role struct {
-	ID          uint         `gorm:"primaryKey"`
-	Name        string       `gorm:"type:varchar(50);unique;not null"`
-	Description string       `gorm:"type:text"`
-	CreatedAt   time.Time
+	ID          uint         `gorm:"primaryKey" json:"id"`
+	Name        string       `gorm:"type:varchar(50);unique;not null" json:"name"`
+	Description string       `gorm:"type:text" json:"description"`
+	CreatedAt   time.Time    `json:"created_at"`
 	// Relasi ke User (One-to-Many)
-	Users       []User       `gorm:"foreignKey:RoleID"`
+	Users       []User       `gorm:"foreignKey:RoleID" json:"users,omitempty"`
 	// Relasi ke Permission (Many-to-Many). GORM akan otomatis buat tabel "role_permissions"
-	Permissions []Permission `gorm:"many2many:role_permissions;"`
+	Permissions []Permission `gorm:"many2many:role_permissions;" json:"permissions,omitempty"`
 }
 
 type Permission struct {
-	ID          uint   `gorm:"primaryKey"`
-	Name        string `gorm:"type:varchar(50);unique;not null"`
-	Description string `gorm:"type:text"`
+	ID          uint   `gorm:"primaryKey" json:"id"`
+	Name        string `gorm:"type:varchar(50);unique;not null" json:"name"`
+	Description string `gorm:"type:text" json:"description"`
 }
 
 type User struct {
-	ID           uint      `gorm:"primaryKey"`
-	RoleID       uint      // Foreign Key ke tabel Roles
-	Username     string    `gorm:"type:varchar(100);unique;not null"`
-	Email        string    `gorm:"type:varchar(100);unique;not null"`
-	PasswordHash string    `gorm:"type:varchar(255);not null"`
-	CreatedAt    time.Time
-	UpdatedAt    time.Time
+	ID           uint      `gorm:"primaryKey" json:"id"`
+	RoleID       uint      `json:"role_id"` // Foreign Key ke tabel Roles
+	Username     string    `gorm:"type:varchar(100);unique;not null" json:"username"`
+	Email        string    `gorm:"type:varchar(100);unique;not null" json:"email"`
+	PasswordHash string    `gorm:"type:varchar(255);not null" json:"-"` // Tag json:"-" mengunci password agar TIDAK BISA diintip oleh frontend
+	CreatedAt    time.Time `json:"created_at"`
+	UpdatedAt    time.Time `json:"updated_at"`
+	
+	// Relasi ke Role (Belongs To) - WAJIB ADA AGAR .Preload("Role") BERHASIL
+	Role         Role      `gorm:"foreignKey:RoleID" json:"role"`
+	
 	// Relasi ke Post (One-to-Many, 1 User bisa buat banyak Post)
-	Posts        []Post    `gorm:"foreignKey:AuthorID"`
+	Posts        []Post    `gorm:"foreignKey:AuthorID" json:"posts,omitempty"`
 }
 
 // ==========================================
@@ -66,6 +70,10 @@ type Post struct {
 	Status     string    `gorm:"type:enum('draft','published');default:'draft'"`
 	CreatedAt  time.Time
 	UpdatedAt  time.Time
+
+	// === TAMBAHKAN BARIS INI AGAR PRELOAD BERHASIL ===
+	Author     User      `gorm:"foreignKey:AuthorID"`
+	
 	// Relasi ke Tag (Many-to-Many). GORM akan otomatis buat tabel "post_tags"
 	Tags       []Tag     `gorm:"many2many:post_tags;"`
 }

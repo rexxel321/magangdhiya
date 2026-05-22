@@ -31,6 +31,7 @@ export default function LoginPage() {
       }
 
       localStorage.setItem("token", data.token);
+      localStorage.setItem("role_id", data.role_id.toString());
       router.push("/dashboard");
       
     } catch (err: any) {

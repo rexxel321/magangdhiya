@@ -1,11 +1,31 @@
 "use client";
 
 import Image from "next/image";
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import LiquidEther from "@/components/LiquidEther";
 
 export default function Home() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+
+  // --- TAMBAHKAN KODE LOGIKA INI ---
+  const [posts, setPosts] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchPublicPosts = async () => {
+      try {
+        const res = await fetch("http://localhost:8080/api/public/posts");
+        const data = await res.json();
+        if (res.ok) setPosts(data.data || []);
+      } catch (error) {
+        console.error("Gagal mengambil artikel:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchPublicPosts();
+  }, []);
+  // ---------------------------------
 
   return (
     <main className="min-h-screen bg-curoky circuit-pattern relative overflow-hidden font-sans selection:bg-accent-purple/30">
@@ -322,6 +342,62 @@ export default function Home() {
           </div>
         </div>
       </section>
+
+      {/* ── ARTIKEL / BLOG SECTION (TAMBAHAN KITA) ── */}
+      <section id="blog" className="relative z-10 px-6 pb-16 md:pb-32 max-w-7xl mx-auto">
+        <div className="text-center mb-16">
+          <div className="inline-flex items-center gap-2 text-[10px] font-bold tracking-[0.25em] uppercase text-accent-purple mb-6 opacity-80">
+            <span className="w-1.5 h-1.5 bg-accent-purple rounded-full" />
+            Wawasan Terbaru
+          </div>
+          <h2 className="text-4xl md:text-5xl font-bold tracking-tight">
+            Artikel <span style={{ background: 'linear-gradient(135deg, #9d50bb, #FF9FFC)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text' }}>Pilihan</span>
+          </h2>
+        </div>
+
+        {loading ? (
+          <div className="flex justify-center items-center py-10">
+            <div className="w-10 h-10 border-2 border-accent-purple border-t-transparent rounded-full animate-spin"></div>
+          </div>
+        ) : posts.length === 0 ? (
+          <div className="glass p-8 rounded-[32px] text-center text-text-secondary border border-white/5">
+            Belum ada artikel yang diterbitkan saat ini.
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {posts.map((post) => (
+              <div key={post.ID} className="glass p-8 rounded-[32px] group hover:border-accent-purple/50 transition-all duration-500 relative flex flex-col h-full overflow-hidden">
+                <div className="absolute top-0 right-0 w-32 h-32 bg-accent-purple/5 rounded-full -translate-y-1/2 translate-x-1/2 group-hover:bg-accent-purple/10 transition-all duration-500" />
+                
+                <div className="text-[10px] font-bold tracking-[0.2em] text-accent-purple uppercase mb-4 opacity-80 relative z-10">
+                  {new Date(post.CreatedAt).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}
+                </div>
+                
+                <h3 className="text-2xl font-bold mb-4 group-hover:text-white transition-colors line-clamp-2 relative z-10">
+                  {post.Title}
+                </h3>
+                
+                <p className="text-text-secondary leading-relaxed text-sm line-clamp-3 mb-8 flex-grow relative z-10">
+                  {post.Content}
+                </p>
+                
+                <div className="flex items-center justify-between border-t border-white/10 pt-5 mt-auto relative z-10">
+                  <span className="text-xs font-medium text-white/70 flex items-center gap-2">
+                    <div className="w-5 h-5 rounded-full bg-gradient-to-br from-accent-purple to-accent-magenta flex items-center justify-center text-[10px] text-white font-bold">
+                      {post.Author?.username ? post.Author.username.charAt(0).toUpperCase() : "A"}
+                    </div>
+                    {post.Author?.username || "Anonim"}
+                  </span>
+                  <button className="text-accent-purple text-[10px] font-bold uppercase tracking-widest hover:text-white transition-colors">
+                    Baca ➝
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+      {/* ── AKHIR BLOG SECTION ── */}
 
       {/* ── CTA SECTION ── */}
       <section id="ethical-ai" className="relative z-10 px-6 pb-16 md:pb-32 max-w-7xl mx-auto text-center">

@@ -10,8 +10,10 @@ export default function DashboardPage() {
   // State Data Utama
   const [posts, setPosts] = useState<any[]>([]);
   const [categories, setCategories] = useState<any[]>([]);
+  const [stats, setStats] = useState({ total_posts: 0, total_categories: 0, total_users: 0 });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [roleId, setRoleId] = useState<string | null>(null);
 
   // State Modal Form
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -54,6 +56,16 @@ export default function DashboardPage() {
           setCategoryID(dataCategories.data[0].ID);
         }
       }
+
+      // 3. Ambil Data Statistik Dashboard
+      const resStats = await fetch("http://localhost:8080/api/dashboard/stats", {
+        headers: { "Authorization": `Bearer ${token}` }
+      });
+      const dataStats = await resStats.json();
+      if (resStats.ok) {
+        setStats(dataStats.data || { total_posts: 0, total_categories: 0, total_users: 0 });
+      }
+      
     } catch (err: any) {
       setError(err.message);
     } finally {
@@ -62,6 +74,8 @@ export default function DashboardPage() {
   };
 
   useEffect(() => {
+    // Baca role_id saat halaman pertama kali dimuat
+    setRoleId(localStorage.getItem("role_id"));
     fetchData();
   }, [router]);
 
@@ -177,6 +191,13 @@ export default function DashboardPage() {
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"></path></svg>
             <span className="font-medium">Kategori</span>
           </Link>
+          {/* MENU KHUSUS SUPER ADMIN */}
+          {roleId === "1" && (
+            <Link href="/users" className="flex items-center space-x-3 text-purple-400 hover:bg-purple-500/10 border border-transparent hover:border-purple-500/30 px-4 py-3 rounded-xl transition mt-2">
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
+              <span className="font-medium">Pengguna</span>
+            </Link>
+          )}
         </nav>
 
         <div className="p-4 border-t border-white/10">
@@ -205,6 +226,46 @@ export default function DashboardPage() {
 
         {/* Tabel Data (Glassmorphism Box) */}
         <div className="p-8 flex-1 overflow-auto">
+
+          {/* === WIDGET STATISTIK MULA === */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+            {/* Widget 1: Artikel */}
+            <div className="bg-white/5 backdrop-blur-xl border border-white/10 p-6 rounded-2xl flex items-center space-x-5 shadow-lg hover:bg-white/10 transition duration-300">
+              <div className="p-4 bg-blue-500/20 text-blue-400 rounded-xl">
+                <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10a2 2 0 012 2v1m2 13a2 2 0 01-2-2V7m2 13a2 2 0 002-2V9.5a2.5 2.5 0 00-2.5-2.5H15"></path></svg>
+              </div>
+              <div>
+                <p className="text-gray-400 text-sm font-medium mb-1">Total Artikel</p>
+                <h3 className="text-3xl font-bold text-gray-100">{stats.total_posts}</h3>
+              </div>
+            </div>
+
+            {/* Widget 2: Kategori */}
+            <div className="bg-white/5 backdrop-blur-xl border border-white/10 p-6 rounded-2xl flex items-center space-x-5 shadow-lg hover:bg-white/10 transition duration-300">
+              <div className="p-4 bg-emerald-500/20 text-emerald-400 rounded-xl">
+                <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"></path></svg>
+              </div>
+              <div>
+                <p className="text-gray-400 text-sm font-medium mb-1">Total Kategori</p>
+                <h3 className="text-3xl font-bold text-gray-100">{stats.total_categories}</h3>
+              </div>
+            </div>
+
+            {/* Widget 3: Pengguna (Eksklusif Superadmin) */}
+            {roleId === "1" && (
+              <div className="bg-white/5 backdrop-blur-xl border border-white/10 p-6 rounded-2xl flex items-center space-x-5 shadow-lg hover:bg-white/10 transition duration-300">
+                <div className="p-4 bg-purple-500/20 text-purple-400 rounded-xl">
+                  <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
+                </div>
+                <div>
+                  <p className="text-gray-400 text-sm font-medium mb-1">Pengguna Terdaftar</p>
+                  <h3 className="text-3xl font-bold text-gray-100">{stats.total_users}</h3>
+                </div>
+              </div>
+            )}
+          </div>
+          {/* === WIDGET STATISTIK SELESAI === */}
+          
           {error && (
             <div className="bg-red-500/10 border border-red-500/30 text-red-400 p-4 rounded-xl mb-6">
               {error}
@@ -222,6 +283,7 @@ export default function DashboardPage() {
                   <tr>
                     <th scope="col" className="px-6 py-4 font-semibold">Judul Artikel</th>
                     <th scope="col" className="px-6 py-4 font-semibold">Kategori (ID)</th>
+                    <th scope="col" className="px-6 py-4 font-semibold">Penulis</th>
                     <th scope="col" className="px-6 py-4 font-semibold">Status</th>
                     <th scope="col" className="px-6 py-4 font-semibold text-right">Aksi</th>
                   </tr>
@@ -237,6 +299,9 @@ export default function DashboardPage() {
                         <span className="px-3 py-1 inline-flex text-xs font-medium rounded-full bg-blue-500/20 text-blue-300 border border-blue-500/20">
                           {categories.find(cat => cat.ID === post.CategoryID)?.Name || `Cat ID: ${post.CategoryID}`}
                         </span>
+                      </td>
+                      <td className="px-6 py-4 text-sm text-gray-300 font-medium">
+                        {post.Author?.username || "Anonim"}
                       </td>
                       <td className="px-6 py-4">
                         <span className={`px-3 py-1 inline-flex text-xs font-medium rounded-full border ${

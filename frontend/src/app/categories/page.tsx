@@ -17,6 +17,7 @@ export default function CategoriesPage() {
   const [name, setName] = useState("");
   const [slug, setSlug] = useState("");
   const [formSubmitLoading, setFormSubmitLoading] = useState(false);
+  const [roleId, setRoleId] = useState<string | null>(null);
 
   const fetchCategories = async () => {
     const token = localStorage.getItem("token");
@@ -36,6 +37,10 @@ export default function CategoriesPage() {
   };
 
   useEffect(() => {
+    // Ambil role_id dari localStorage
+    const savedRoleId = localStorage.getItem("role_id");
+    setRoleId(savedRoleId);
+
     fetchCategories();
   }, [router]);
 
@@ -111,6 +116,13 @@ export default function CategoriesPage() {
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"></path></svg>
             <span className="font-semibold">Kategori</span>
           </Link>
+          {/* MENU KHUSUS SUPER ADMIN */}
+          {roleId === "1" && (
+            <Link href="/users" className="flex items-center space-x-3 text-purple-400 hover:bg-purple-500/10 border border-transparent hover:border-purple-500/30 px-4 py-3 rounded-xl transition mt-2">
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
+              <span className="font-medium">Pengguna</span>
+            </Link>
+          )}
         </nav>
         <div className="p-4 border-t border-white/10">
           <button onClick={() => { localStorage.removeItem("token"); router.push("/login"); }} className="w-full flex items-center justify-center space-x-2 bg-red-500/20 hover:bg-red-500/40 border border-red-500/30 text-red-400 px-4 py-2 rounded-xl transition duration-200">
@@ -122,9 +134,11 @@ export default function CategoriesPage() {
       <main className="relative z-10 flex-1 flex flex-col h-screen overflow-hidden">
         <header className="bg-white/5 backdrop-blur-md border-b border-white/10 px-8 py-5 flex justify-between items-center">
           <h1 className="text-xl font-bold text-gray-200">Manajemen Kategori</h1>
+          {roleId === "1" && (
           <button onClick={() => { resetForm(); setIsModalOpen(true); }} className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-semibold py-2 px-5 rounded-xl shadow-[0_0_15px_rgba(59,130,246,0.5)] transition duration-200">
             + Tambah Kategori
           </button>
+          )}
         </header>
 
         <div className="p-8 flex-1 overflow-auto">
@@ -144,8 +158,15 @@ export default function CategoriesPage() {
                     <td className="px-6 py-4 font-semibold text-gray-200">{cat.Name}</td>
                     <td className="px-6 py-4 text-gray-500">{cat.Slug}</td>
                     <td className="px-6 py-4 text-right">
-                      <button onClick={() => openEditModal(cat)} className="text-indigo-400 hover:text-indigo-300 mr-4 font-medium transition">Edit</button>
-                      <button onClick={() => handleDelete(cat.ID)} className="text-red-400 hover:text-red-300 font-medium transition">Hapus</button>
+                      {/* Tampilkan tombol aksi HANYA jika roleId adalah 1 (Super Admin) */}
+                      {roleId === "1" ? (
+                        <>
+                          <button onClick={() => openEditModal(cat)} className="text-indigo-400 hover:text-indigo-300 mr-4 font-medium transition">Edit</button>
+                          <button onClick={() => handleDelete(cat.ID)} className="text-red-400 hover:text-red-300 font-medium transition">Hapus</button>
+                        </>
+                      ) : (
+                        <span className="text-gray-500 text-xs italic">Hanya Baca</span>
+                      )}
                     </td>
                   </tr>
                 ))}
