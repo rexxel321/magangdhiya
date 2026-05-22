@@ -4,10 +4,10 @@ import (
 	"backend-go/config"
 	"backend-go/models"
 	"net/http"
-	"time" // Tambahan
+	"time" 
 
 	"github.com/gin-gonic/gin"
-	"github.com/golang-jwt/jwt/v5" // Tambahan
+	"github.com/golang-jwt/jwt/v5" 
 	"golang.org/x/crypto/bcrypt"
 )
 
@@ -107,5 +107,43 @@ func LoginUser(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{
 		"message": "Login berhasil",
 		"token":   tokenString,
+		"role_id": user.RoleID,
 	})
+}
+
+// Fungsi untuk mengambil daftar semua pengguna
+func GetUsers(c *gin.Context) {
+	var users []models.User
+	
+	// Mengambil semua data user.
+	// Kita gunakan Preload("Role") agar GORM otomatis menarik nama jabatannya (Super Admin / Penulis)
+	if err := config.DB.Preload("Role").Find(&users).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal mengambil data pengguna"})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"message": "Berhasil mengambil data pengguna",
+		"data":    users,
+	})
+}
+
+// Fungsi untuk menghapus pengguna
+func DeleteUser(c *gin.Context) {
+	id := c.Param("id")
+	var user models.User
+
+	// Cari apakah user dengan ID tersebut ada di database
+	if err := config.DB.First(&user, id).Error; err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "Pengguna tidak ditemukan"})
+		return
+	}
+
+	// Lakukan proses penghapusan
+	if err := config.DB.Delete(&user).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal menghapus pengguna"})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{"message": "Pengguna berhasil dihapus"})
 }

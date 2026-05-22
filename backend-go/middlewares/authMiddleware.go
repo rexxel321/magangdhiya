@@ -46,3 +46,37 @@ func RequireAuth() gin.HandlerFunc {
 		}
 	}
 }
+
+// Fungsi untuk membatasi akses berdasarkan ID Role
+// Misal: 1 = Super Admin, 2 = Editor, 3 = Penulis
+func RequireRole(allowedRoleIDs ...float64) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		// Ambil role_id yang sudah disimpan oleh middleware RequireAuth() sebelumnya
+		userRoleID, exists := c.Get("role_id")
+		if !exists {
+			c.JSON(http.StatusForbidden, gin.H{"error": "Akses ditolak: Identitas role tidak ditemukan"})
+			c.Abort()
+			return
+		}
+
+		// Penting: JWT selalu membaca angka sebagai float64 di Golang
+		roleID := userRoleID.(float64)
+		isAllowed := false
+
+		// Cek apakah role_id user ada di dalam daftar role yang diizinkan
+		for _, allowedID := range allowedRoleIDs {
+			if roleID == allowedID {
+				isAllowed = true
+				break
+			}
+		}
+
+		if !isAllowed {
+			c.JSON(http.StatusForbidden, gin.H{"error": "Akses ditolak: Anda tidak memiliki izin untuk tindakan ini"})
+			c.Abort()
+			return
+		}
+
+		c.Next()
+	}
+}

@@ -40,36 +40,47 @@ func main() {
 		api.POST("/roles", controllers.CreateRole)
 
 		// === ROUTE UNTUK USER ===
-		api.POST("/register", controllers.RegisterUser) // Tambahkan baris ini
+		api.POST("/register", controllers.RegisterUser) 
 		api.POST("/login", controllers.LoginUser)
+
+		// === ROUTE PUBLIK (Tanpa Token) ===
+		api.GET("/public/posts", controllers.GetPublicPosts)
 	}
 
 	// === ROUTE TERPROTEKSI (Wajib Login) ===
 	protected := r.Group("/api")
-	protected.Use(middlewares.RequireAuth()) // Pasang "satpam" di sini
+	protected.Use(middlewares.RequireAuth()) // Pasang "satpam login" di sini
 	{
-		// Coba buat endpoint untuk mengecek profil user yang sedang login
 		protected.GET("/profile", func(c *gin.Context) {
-			// Ambil user_id yang tadi disimpan oleh middleware
 			userID := c.MustGet("user_id")
 			roleID := c.MustGet("role_id")
-
-			c.JSON(http.StatusOK, gin.H{
-				"message": "Selamat, Anda berhasil masuk ke area terproteksi!",
-				"user_id": userID,
-				"role_id": roleID,
-			})
+			c.JSON(http.StatusOK, gin.H{"message": "Area terproteksi", "user_id": userID, "role_id": roleID})
 		})
+
+		// === ROUTE UNTUK USERS (Manajemen Akun) ===
+		// Hanya bisa diakses oleh Super Admin (role_id: 1)
+		protected.GET("/users", middlewares.RequireRole(1), controllers.GetUsers)
+		protected.DELETE("/users/:id", middlewares.RequireRole(1), controllers.DeleteUser)
+
+		// Opsional: Kita juga bisa memindahkan rute Register ke dalam sini nanti
+		// agar yang bisa bikin akun baru hanya Super Admin, bukan dari halaman publik.
+
+		// === ROUTE UNTUK DASHBOARD STATISTIK ===
+		protected.GET("/dashboard/stats", controllers.GetDashboardStats)
 
 		// === ROUTE UNTUK POSTS (ARTIKEL) ===
 		protected.GET("/posts", controllers.GetPosts)
 		protected.POST("/posts", controllers.CreatePost)
-		r.PUT("/api/posts/:id", controllers.UpdatePost)
-		r.DELETE("/api/posts/:id", controllers.DeletePost)
-		r.GET("/api/categories", controllers.GetCategories)
-		r.POST("/api/categories", controllers.CreateCategory)
-		r.PUT("/api/categories/:id", controllers.UpdateCategory)
-		r.DELETE("/api/categories/:id", controllers.DeleteCategory)
+		protected.PUT("/posts/:id", controllers.UpdatePost)
+		protected.DELETE("/posts/:id", controllers.DeletePost)
+
+		// === ROUTE UNTUK CATEGORIES ===
+		protected.GET("/categories", controllers.GetCategories)
+		protected.POST("/categories", controllers.CreateCategory)
+
+		// Pasang gembok RequireRole(1). Artinya HANYA role_id 1 (Super Admin) yang bisa Edit/Hapus kategori
+		protected.PUT("/categories/:id", middlewares.RequireRole(1), controllers.UpdateCategory)
+		protected.DELETE("/categories/:id", middlewares.RequireRole(1), controllers.DeleteCategory)
 	}
 
 	r.Run(":8080")
